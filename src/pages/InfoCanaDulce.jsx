@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Header from "../components/Header";
+import { getNavigationMarker } from '../utils/navigation';
 import BreadcrumbSimple from "../components/BreadcrumbSimple";
 import Slider from "../components/Slider";
 import slidesCanaDulce from "../utils/slidesCanaDulce";
@@ -45,11 +46,11 @@ const InfoCanaDulce = () => {
    useEffect(() => {
      const handleScroll = () => {
        const sections = ['inicio', 'expertos', 'contactanos'];
-       const scrollPosition = window.scrollY + 100;
+       const navigationMarker = getNavigationMarker();
 
        for (let i = sections.length - 1; i >= 0; i--) {
          const section = document.getElementById(sections[i]);
-         if (section && section.offsetTop <= scrollPosition) {
+         if (section && section.getBoundingClientRect().top <= navigationMarker) {
            setActiveSection(sections[i]);
            break;
          }
@@ -69,7 +70,7 @@ const InfoCanaDulce = () => {
 
    const canaDulceNavItems = (
      <ul className="nav-items">
-       <li className={activeSection === 'inicio' ? "active" : ""}>
+       <li>
          <a href="#" onClick={(e) => {e.preventDefault(); navigate('/');}}>
            <span className="nav-icon">{<FaHome />}</span>
            <span className="nav-text">{t.header.inicio}</span>
@@ -81,7 +82,7 @@ const InfoCanaDulce = () => {
            <span className="nav-text">{t.header.nosotros}</span>
          </a>
        </li>
-       <li className={activeSection === 'contactanos' ? "active" : ""}>
+       <li data-header-contact className={activeSection === 'contactanos' ? "active" : ""}>
          <a href="#" onClick={(e) => {e.preventDefault(); handleSectionNavigation('contactanos');}}>
            <span className="nav-icon">{<FaEnvelope />}</span>
            <span className="nav-text">{t.header.contactanos}</span>

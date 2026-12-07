@@ -8,14 +8,14 @@ import ContactoCTA from '../components/ContactoCTA';
 import Footer from '../components/Footer';
 import WhatsAppFloat from '../components/WhatsAppFloat';
 import proyectos from '../utils/proyectos';
-import { useNavigate } from 'react-router-dom';
-import { handleProyectoNavigation, navigateToSection } from '../utils/navigation';
+import { Link, useNavigate } from 'react-router-dom';
+import { getNavigationMarker, handleProyectoNavigation, navigateToSection } from '../utils/navigation';
 import { useIdioma } from '../context/IdiomaContext';
 import '../styles/ProyectosUSA.css';
 import Slider from '../components/Slider';
 import slidesUSA from '../utils/slidesUSA';
 import agentes from '../utils/expertos';
-import { FaHome, FaBuilding, FaUsers, FaEnvelope } from 'react-icons/fa';
+import { FaHome, FaUsers, FaEnvelope } from 'react-icons/fa';
 
 export default function ProyectosUSA() {
   const { t } = useIdioma();
@@ -36,11 +36,11 @@ export default function ProyectosUSA() {
   useEffect(() => {
     const handleScroll = () => {
       const sections = ['inicio', 'expertos', 'contactanos'];
-      const scrollPosition = window.scrollY + 100;
+      const navigationMarker = getNavigationMarker();
 
       for (let i = sections.length - 1; i >= 0; i--) {
         const section = document.getElementById(sections[i]);
-        if (section && section.offsetTop <= scrollPosition) {
+        if (section && section.getBoundingClientRect().top <= navigationMarker) {
           setActiveSection(sections[i]);
           break;
         }
@@ -62,7 +62,7 @@ export default function ProyectosUSA() {
 
   const usaNavItems = (
      <ul className="nav-items">
-         <li className={activeSection === 'inicio' ? "active" : ""}>
+         <li>
            <a href="#" onClick={(e) => {e.preventDefault();
              navigate('/');}}>
              <span className="nav-icon">{<FaHome />}</span>
@@ -70,13 +70,7 @@ export default function ProyectosUSA() {
            </a>
          </li>
 
-       <li>
-         <a href="#" onClick={(e) => {e.preventDefault();
-             navigate('/proyectos-colombia');}}>
-           <span className="nav-icon">{<FaBuilding />}</span>
-           <span className="nav-text">{t.proyectos.colombia || 'Proyectos Colombia'}</span>
-         </a>
-       </li>
+       <li>          <Link to="/casas-lujo">{t.header.casas_lujo}</Link>        </li>
 
        <li className={activeSection === 'expertos' ? "active" : ""}>
          <a href="#" onClick={(e) => {e.preventDefault();
@@ -87,7 +81,7 @@ export default function ProyectosUSA() {
          </a>
        </li>
 
-       <li className={activeSection === 'contactanos' ? "active" : ""}>
+       <li data-header-contact className={activeSection === 'contactanos' ? "active" : ""}>
          <a href="#" onClick={(e) => {e.preventDefault();
              handleSectionNavigation('contactanos');
            }}>

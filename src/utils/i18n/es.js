@@ -1,5 +1,16 @@
 const es = {
   header: {
+    casas_lujo: 'Casas de lujo',
+    todos_proyectos: 'Todos los proyectos',
+    proyectos_colombia: 'Proyectos Colombia',
+    proyectos_usa: 'Proyectos Estados Unidos',
+    terrenos: 'Terrenos',
+    navegacion_movil: 'Navegación móvil',
+    titulo_menu: 'Navegación',
+    idioma: 'Idioma',
+    navegacion: 'Navegación principal',
+    abrir_menu: 'Abrir menú',
+    cerrar_menu: 'Cerrar menú',
     inicio: 'Inicio',
     proyectos: 'Proyectos',
     nosotros: 'Nosotros',

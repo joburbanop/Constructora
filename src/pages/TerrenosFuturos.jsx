@@ -1,6 +1,6 @@
 import Slider from '../components/Slider';
 import slidesUSA from '../utils/slidesTerrenos';
-import React from 'react';
+import { useEffect } from 'react';
 import { lands } from '../utils/terrenos';
 import '../styles/TerrenosFuturos.css';
 import { useIdioma } from '../context/IdiomaContext';
@@ -10,6 +10,10 @@ import Footer from '../components/Footer';
 import ContactoCTA from '../components/ContactoCTA';
 import Header from '../components/Header';
 function TerrenosFuturos() {
+    useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }, []);
+
      const { t } = useIdioma();
       const nombresDeseados = ['yulei','wiliam'];
      

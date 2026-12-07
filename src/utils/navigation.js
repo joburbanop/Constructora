@@ -1,3 +1,8 @@
+export function getNavigationMarker() {
+  const { scrollPaddingTop } = getComputedStyle(document.documentElement);
+  return (parseFloat(scrollPaddingTop) || 0) + 16;
+}
+
 /**
  * Utilidades para manejar la navegación de manera consistente
  */

@@ -1,5 +1,16 @@
 const es = { // Should remain 'es' if you are keeping original variable names or 'en' if you decide to change this variable name to 'en' in your actual code.
   header: {
+    casas_lujo: 'Luxury Homes',
+    todos_proyectos: 'All Projects',
+    proyectos_colombia: 'Projects in Colombia',
+    proyectos_usa: 'Projects in the United States',
+    terrenos: 'Land',
+    navegacion_movil: 'Mobile navigation',
+    titulo_menu: 'Navigation',
+    idioma: 'Language',
+    navegacion: 'Main navigation',
+    abrir_menu: 'Open menu',
+    cerrar_menu: 'Close menu',
     inicio: 'Home',
     proyectos: 'Projects',
     nosotros: 'About Us',

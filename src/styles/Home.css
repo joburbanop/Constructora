@@ -42,6 +42,11 @@
   padding: 0;
 }
 
+.hero-section .slider-content-slider {
+  box-sizing: border-box;
+  padding-top: var(--header-clearance);
+}
+
 .hero-section .slider-container {
   margin: 0;
   padding: 0;
@@ -441,12 +446,6 @@
 }
 
 /* ========== ACCESSIBILITY & UX ENHANCEMENTS ========== */
-
-/* Smooth Scrolling */
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 80px; /* Account for fixed header */
-}
 
 /* Focus States for Accessibility */
 .section-title:focus,

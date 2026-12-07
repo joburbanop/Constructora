@@ -9,7 +9,7 @@ import WhatsAppFloat from "../components/WhatsAppFloat";
 import proyectos from "../utils/proyectos";
 import { useIdioma } from '../context/IdiomaContext';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { handleProyectoNavigation } from '../utils/navigation';
+import { getNavigationMarker, handleProyectoNavigation } from '../utils/navigation';
 import { MdLocationOn, MdLocationCity, MdHomeWork, MdStoreMallDirectory, MdFilterList, MdClear, MdSearch, MdInfo } from 'react-icons/md';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Pagination, Autoplay, EffectFade } from 'swiper/modules';
@@ -68,11 +68,11 @@ const TodosLosProyectos = () => {
   useEffect(() => {
     const handleScroll = () => {
       const sections = ['inicio', 'expertos', 'contactanos'];
-      const scrollPosition = window.scrollY + 100;
+      const navigationMarker = getNavigationMarker();
 
       for (let i = sections.length - 1; i >= 0; i--) {
         const section = document.getElementById(sections[i]);
-        if (section && section.offsetTop <= scrollPosition) {
+        if (section && section.getBoundingClientRect().top <= navigationMarker) {
           setActiveSection(sections[i]);
           break;
         }
@@ -144,7 +144,7 @@ const TodosLosProyectos = () => {
   // Navegación personalizada para esta página
   const navItems = (
     <ul className="nav-items">
-      <li className={activeSection === 'inicio' ? "active" : ""}>
+      <li>
         <a
           href="#"
           onClick={(e) => {
@@ -192,7 +192,7 @@ const TodosLosProyectos = () => {
           <span className="nav-text">{t.header.nosotros}</span>
         </a>
       </li>
-      <li className={activeSection === 'contactanos' ? "active" : ""}>
+      <li data-header-contact className={activeSection === 'contactanos' ? "active" : ""}>
         <a
           href="#"
           onClick={(e) => {

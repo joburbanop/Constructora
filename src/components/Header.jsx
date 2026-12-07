@@ -1,234 +1,430 @@
-import React, { useState, useEffect } from "react";
-import logoNavbar from "../assets/logo_CYL_navbar.png";
-import logoNavbar3x from "../assets/logo_CYL_navbar_3x.png";
-import "../styles/Header.css";
-import { flags, languages } from "../utils/idiomas";
-import { useIdioma } from "../context/IdiomaContext";
-import { useNavigate, useLocation, Link } from "react-router-dom";
-import { 
-  FaBars, 
-  FaTimes, 
-  FaGlobe, 
-  FaHome, 
-  FaBuilding, 
-  FaUsers, 
-  FaEnvelope
-} from "react-icons/fa";
+import { Children, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { LuChevronDown, LuGlobe, LuGrid2X2, LuMap, LuMapPin } from 'react-icons/lu';
+import logo from '../assets/logo-navegacion.webp';
+import { useIdioma } from '../context/IdiomaContext';
+import { getNavigationMarker } from '../utils/navigation';
+import '../styles/Header.css';
 
-const Header = ({
-  customNavItems = null,
-  showDefaultNav = true,
-  customLogoAction = null,
-  className = "",
-}) => {
-  const { idioma, setIdioma, t } = useIdioma();
-  const navigate = useNavigate();
+const catalog = '/todos-los-proyectos';
+const mobileQuery = '(max-width: 1100px)';
+const homeSections = [
+  ['inicio', 'inicio'],
+  ['ambito', 'proyectos'],
+  ['proyectos', 'proyectos'],
+  ['stats', 'nosotros'],
+  ['proyectos-entregados', 'proyectos'],
+  ['expertos', 'contactanos'],
+  ['contactanos', 'contactanos'],
+];
+const projectLinks = [
+  [catalog, 'todos_proyectos', LuGrid2X2],
+  ['/proyectos-colombia', 'proyectos_colombia', LuMapPin],
+  ['/proyectos-usa', 'proyectos_usa', LuGlobe],
+  ['/terrenos-construccion', 'terrenos', LuMap],
+];
+
+function HeaderOutline() {
+  const outlineRef = useRef(null);
+  const pathRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const outline = outlineRef.current;
+    const path = pathRef.current;
+    const header = outline.closest('.site-header');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let compact = window.scrollY >= 100;
+    let progress = Number(compact);
+    let frame = 0;
+    let width;
+    let brandEnd;
+    let logoTop;
+    let logoBox;
+    let logoHeight;
+
+    function draw() {
+      const mix = (expanded, contracted) => expanded + (contracted - expanded) * progress;
+      const shapeHeight = mix(94, 56);
+      const navHeight = mix(48, 56);
+      const radius = navHeight / 2 - 0.5;
+      const right = width - navHeight / 2;
+      const left = mix(40, 28);
+      const band = navHeight - 0.5;
+      const bottom = shapeHeight - 0.5;
+
+      const dimensions = {
+        '--header-top': mix(18, 12),
+        '--shape-height': shapeHeight,
+        '--nav-height': navHeight,
+        '--logo-top': mix(logoTop, 5),
+        '--logo-box': mix(logoBox, 46),
+        '--logo-height': mix(logoHeight, 44),
+      };
+      for (const [property, value] of Object.entries(dimensions)) {
+        header.style.setProperty(property, value + 'px');
+      }
+      header.style.setProperty('--shadow-alpha', mix(0.08, 0.12));
+
+      // The lower edge of the logo joins the lower edge of the bar as it contracts.
+      outline.setAttribute('viewBox', [0, 0, width, shapeHeight].join(' '));
+      path.setAttribute('d', [
+        ['M', left, 0.5, 'H', right],
+        ['A', radius, radius, 0, 0, 1, width - 0.5, navHeight / 2],
+        ['A', radius, radius, 0, 0, 1, right, band, 'H', brandEnd + 46],
+        ['C', brandEnd + 16, band, brandEnd + 20, bottom, brandEnd - 12, bottom, 'H', left],
+        ['C', mix(15, 12.8), bottom, 0.5, mix(76, 43.2), 0.5, shapeHeight / 2],
+        ['C', 0.5, mix(19, 12.8), mix(15, 12.8), 0.5, left, 0.5, 'Z'],
+      ].flat().join(' '));
+    }
+
+    function measure() {
+      const styles = getComputedStyle(header);
+      width = outline.clientWidth;
+      brandEnd = parseFloat(styles.getPropertyValue('--brand-end'));
+      logoTop = parseFloat(styles.getPropertyValue('--logo-initial-top'));
+      logoBox = parseFloat(styles.getPropertyValue('--logo-initial-box'));
+      logoHeight = parseFloat(styles.getPropertyValue('--logo-initial-height'));
+      draw();
+    }
+
+    function finishTransition() {
+      cancelAnimationFrame(frame);
+      progress = Number(compact);
+      draw();
+    }
+
+    function onScroll() {
+      const next = compact ? window.scrollY > 80 : window.scrollY >= 100;
+      if (next === compact) return;
+
+      compact = next;
+      if (reducedMotion.matches) {
+        finishTransition();
+        return;
+      }
+
+      cancelAnimationFrame(frame);
+      const start = performance.now();
+      const from = progress;
+      const to = Number(compact);
+
+      function animate(now) {
+        const elapsed = Math.min(1, Math.max(0, (now - start) / 350));
+        const eased = elapsed < 0.5 ? 4 * elapsed ** 3 : 1 - (-2 * elapsed + 2) ** 3 / 2;
+        progress = from + (to - from) * eased;
+        draw();
+        if (elapsed < 1) frame = requestAnimationFrame(animate);
+      }
+
+      frame = requestAnimationFrame(animate);
+    }
+
+    measure();
+    const observer = new ResizeObserver(() => {
+      if (width !== outline.clientWidth) measure();
+    });
+    observer.observe(outline);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    reducedMotion.addEventListener('change', finishTransition);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', onScroll);
+      reducedMotion.removeEventListener('change', finishTransition);
+    };
+  }, []);
+
+  return <svg ref={outlineRef} className="header__outline" aria-hidden="true"><path ref={pathRef} /></svg>;
+}
+
+function LanguageSwitch() {
+  const { idioma, setIdioma, t, languages } = useIdioma();
+
+  return (
+    <div className="header__language" data-selected={idioma} role="group" aria-label={t.header.idioma}>
+      {languages.map(({ code, label }) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-label={label}
+          aria-pressed={idioma === code}
+          onClick={() => setIdioma(code)}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ProjectMenu({ active, expanded, onToggle, listRef }) {
+  const menuId = useId();
+  const { t } = useIdioma();
+
+  return (
+    <li ref={listRef} className="header__projects" data-expanded={expanded}>
+      <button
+        className={'header__project-toggle' + (active ? ' is-active' : '')}
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={menuId}
+        onClick={onToggle}
+      >
+        {t.header.proyectos}<LuChevronDown aria-hidden="true" />
+      </button>
+      <div id={menuId} className="header__project-menu" inert={!expanded}>
+        <ul className="header__project-links">
+          {projectLinks.map(([to, label, icon]) => {
+            const Icon = icon;
+            return (
+              <li key={to}>
+                <NavLink to={to} state={{ scrollToTop: true }}>
+                  <Icon aria-hidden="true" />
+                  <span>{t.header[label]}</span>
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </li>
+  );
+}
+
+export default function Header({ customNavItems, showDefaultNav = true, customLogoAction, className = '' }) {
+  const { t } = useIdioma();
   const location = useLocation();
-  const [menuAbierto, setMenuAbierto] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('inicio');
+  const mobileMenuId = useId();
+  const headerRef = useRef(null);
+  const panelRef = useRef(null);
+  const toggleRef = useRef(null);
+  const desktopProjectsRef = useRef(null);
+  const [openMenuFor, setOpenMenuFor] = useState(null);
+  const [openProjectsFor, setOpenProjectsFor] = useState(null);
+  const [activeHomeSection, setActiveHomeSection] = useState('inicio');
+  const isHome = location.pathname === '/';
+  const menuOpen = openMenuFor === location.key;
+  const projectsOpen = openProjectsFor === location.key;
+  const showNavigation = Boolean(customNavItems || showDefaultNav);
 
-  // Efecto para detectar scroll y sección activa
   useEffect(() => {
-    const handleScroll = () => {
-      const isScrolled = window.scrollY > 50;
-      setScrolled(isScrolled);
+    if (!isHome) return;
 
-      // Detectar sección activa
-      const sections = ['inicio', 'ambito', 'proyectos', 'stats', 'proyectos-entregados', 'expertos', 'contactanos'];
-      const scrollPosition = window.scrollY + 100;
+    const updateActiveSection = () => {
+      const marker = getNavigationMarker();
+      const current = homeSections.findLast(([id]) => (
+        document.getElementById(id)?.getBoundingClientRect().top <= marker
+      ));
+      setActiveHomeSection(current?.[1] || 'inicio');
+    };
 
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const section = document.getElementById(sections[i]);
-        if (section && section.offsetTop <= scrollPosition) {
-          // Si estamos en la sección de stats, marcar como 'nosotros'
-          if (sections[i] === 'stats') {
-            setActiveSection('nosotros');
-          } 
-          // Si estamos en la sección de expertos, marcar como 'contactanos'
-          else if (sections[i] === 'expertos') {
-            setActiveSection('contactanos');
-          } else {
-            setActiveSection(sections[i]);
-          }
-          break;
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
+  }, [isHome]);
+
+  const closeMenus = useCallback(() => {
+    setOpenMenuFor(null);
+    setOpenProjectsFor(null);
+  }, []);
+
+  const closeMobile = useCallback(() => {
+    toggleRef.current?.focus({ preventScroll: true });
+    closeMenus();
+  }, [closeMenus]);
+
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+
+    const outsideElements = [];
+    let layer = headerRef.current;
+    const root = document.getElementById('root');
+
+    while (layer && layer !== root && layer.parentElement) {
+      for (const sibling of layer.parentElement.children) {
+        if (sibling !== layer && sibling instanceof HTMLElement && sibling.tagName !== 'DIALOG' && !sibling.inert) {
+          sibling.inert = true;
+          outsideElements.push(sibling);
         }
+      }
+      layer = layer.parentElement;
+    }
+
+    const focusFrame = requestAnimationFrame(() => {
+      panelRef.current?.querySelector('a, button')?.focus({ preventScroll: true });
+    });
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      for (const sibling of outsideElements) sibling.inert = false;
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const mobile = window.matchMedia(mobileQuery);
+    const closeOutside = (event) => {
+      if (menuOpen) {
+        if (!headerRef.current.contains(event.target)) closeMenus();
+      } else if (projectsOpen && !desktopProjectsRef.current?.contains(event.target)) {
+        setOpenProjectsFor(null);
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    const handleEscape = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.target.closest?.('dialog[open]')) return;
+      if (menuOpen) {
+        event.preventDefault();
+        closeMobile();
+      } else if (projectsOpen) {
+        event.preventDefault();
+        setOpenProjectsFor(null);
+        desktopProjectsRef.current?.querySelector('button')?.focus({ preventScroll: true });
+      }
+    };
 
-  const handleIdiomaChange = (e) => setIdioma(e.target.value);
-  
-  const toggleMenu = () => {
-    setMenuAbierto((prev) => !prev);
-    document.body.style.overflow = !menuAbierto ? 'hidden' : 'unset';
-  };
+    mobile.addEventListener('change', closeMenus);
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      mobile.removeEventListener('change', closeMenus);
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [closeMenus, closeMobile, menuOpen, projectsOpen]);
 
-  const handleLogoClick = () => {
-    if (customLogoAction) {
-      customLogoAction();
+  function toggleMobile() {
+    if (menuOpen) {
+      closeMobile();
     } else {
-      navigate("/", { state: { scrollToTop: true } });
+      setOpenProjectsFor(null);
+      setOpenMenuFor(location.key);
     }
-    setMenuAbierto(false);
-    document.body.style.overflow = 'unset';
-  };
+  }
 
-  const irASeccionEnHome = (idSeccion) => {
-    if (location.pathname !== "/") {
-      navigate("/", { state: { seccionDestino: idSeccion } });
-    } else {
-      const target = document.getElementById(idSeccion);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
-    }
-    setMenuAbierto(false);
-    document.body.style.overflow = 'unset';
-  };
+  const projectsActive = isHome ? activeHomeSection === 'proyectos' : location.pathname !== '/casas-lujo';
+  const customItems = customNavItems && Children.toArray(customNavItems.props.children);
+  const customContact = customItems?.find((item) => item.props['data-header-contact']);
+  const contactLink = customContact?.props.children;
+  const items = customItems?.filter((item) => item !== customContact) || [
+    <li key="inicio">
+      <Link to="/" state={{ scrollToTop: true }} aria-current={isHome && activeHomeSection === 'inicio' ? 'page' : undefined}>
+        {t.header.inicio}
+      </Link>
+    </li>,
+    <li key="casas-lujo"><NavLink to="/casas-lujo">{t.header.casas_lujo}</NavLink></li>,
+    <li key="nosotros">
+      <Link to="/" state={{ seccionDestino: 'stats' }} aria-current={isHome && activeHomeSection === 'nosotros' ? 'location' : undefined}>
+        {t.header.nosotros}
+      </Link>
+    </li>,
+  ];
 
-  const renderNavItems = () => {
-    if (customNavItems) {
-      // Si estamos en la página todos-los-proyectos, no agregar el botón de proyectos
-      if (location.pathname === "/todos-los-proyectos") {
-        return customNavItems;
-      }
-      
-      // Si hay customNavItems, agregar el botón de proyectos después de inicio
-      const children = React.Children.toArray(customNavItems.props.children);
-      
-      // Encontrar el índice del botón de inicio (primer elemento)
-      const inicioIndex = 0;
-      
-      // Crear el botón de proyectos
-      const proyectosButton = (
-        <li key="proyectos-nav-item" className="proyectos-nav-item">
-          <Link
-            to="/todos-los-proyectos"
-            state={{ scrollToTop: true }}
-            onClick={() => {
-              setMenuAbierto(false);
-              document.body.style.overflow = 'unset';
-            }}
-          >
-            <span className="nav-icon"><FaBuilding /></span>
-            <span className="nav-text">{t.header.proyectos}</span>
-          </Link>
-        </li>
-      );
-      
-      // Insertar el botón de proyectos después del botón de inicio
-      children.splice(inicioIndex + 1, 0, proyectosButton);
-      
-      return (
-        <ul className="nav-items">
-          {children}
-        </ul>
-      );
-    }
-    if (!showDefaultNav) return null;
-
-    const navItems = [
-      {
-        to: "/",
-        state: { scrollToTop: true },
-        icon: <FaHome />,
-        text: t.header.inicio,
-        section: 'inicio'
-      },
-      {
-        to: "/todos-los-proyectos",
-        state: { scrollToTop: true },
-        icon: <FaBuilding />,
-        text: t.header.proyectos,
-        section: 'proyectos'
-      },
-      {
-        to: "/",
-        state: { seccionDestino: "stats" },
-        icon: <FaUsers />,
-        text: t.header.nosotros,
-        section: 'nosotros'
-      },
-      {
-        to: "/",
-        state: { seccionDestino: "expertos" },
-        icon: <FaEnvelope />,
-        text: t.header.contactanos,
-        section: 'contactanos'
-      }
-    ];
-
-    return (
-      <ul className="nav-items">
-        {navItems.map((item, index) => (
-          <li key={index} className={item.section === activeSection ? "active" : ""}>
-            <Link
-              to={item.to}
-              state={item.state}
-              onClick={() => {
-                setMenuAbierto(false);
-                document.body.style.overflow = 'unset';
-              }}
-              className={item.section === activeSection ? "active" : ""}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              <span className="nav-text">{item.text}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+  function navigationItems(isMobile) {
+    const projects = (
+      <ProjectMenu
+        key="catalogo"
+        active={projectsActive}
+        expanded={projectsOpen && isMobile === menuOpen}
+        listRef={isMobile ? undefined : desktopProjectsRef}
+        onToggle={() => setOpenProjectsFor(projectsOpen ? null : location.key)}
+      />
     );
-  };
+    return [...items.slice(0, 1), projects, ...items.slice(1)];
+  }
+
+  const logoImage = <img src={logo} alt="Constructora Casas & Lotes S.A.S. - L.L.C." width="231" height="114" />;
 
   return (
-    <header className={`header ${scrolled ? 'scrolled' : ''} ${className}`} id="header">
+    <header
+      ref={headerRef}
+      className={['site-header', isHome && 'site-header--overlay', className].filter(Boolean).join(' ')}
+      id="header"
+      data-menu-open={menuOpen}
+    >
       <div className="header__container">
-        <button
-          className={`menu-toggle ${menuAbierto ? "active" : ""}`}
-          onClick={toggleMenu}
-          aria-label="Toggle menu"
-        >
-          {menuAbierto ? <FaTimes /> : <FaBars />}
-        </button>
+        <HeaderOutline />
+        {customLogoAction ? (
+          <button type="button" className="header__brand" onClick={() => { customLogoAction(); closeMenus(); }}>
+            {logoImage}
+          </button>
+        ) : (
+          <Link to="/" state={{ scrollToTop: true }} className="header__brand" onClick={closeMenus}>{logoImage}</Link>
+        )}
 
-        <img
-          src={logoNavbar}
-          srcSet={`${logoNavbar} 1x, ${logoNavbar3x} 2x`}
-          alt="Constructora Casas & Lotes S.A.S. - L.L.C."
-          width={77}
-          height={38}
-          className={`header__logo ${menuAbierto ? "hidden" : ""}`}
-          onClick={handleLogoClick}
-        />
+        {showNavigation && (
+          <nav
+            className="header__nav"
+            aria-label={t.header.navegacion}
+            onClick={(event) => { if (event.target.closest('a')) closeMenus(); }}
+          >
+            <ul className="nav-items">{navigationItems(false)}</ul>
+          </nav>
+        )}
 
-        <nav className={`header__nav ${menuAbierto ? "active" : ""}`}>
-          {renderNavItems()}
-        </nav>
-
-        <div className={`header__lang-select ${menuAbierto ? "hidden" : ""}`}>
-          <div className="lang-select-wrapper">
-            <FaGlobe className="lang-icon" />
-            <select value={idioma} onChange={handleIdiomaChange}>
-              {languages.map((lang) => (
-                <option key={lang.code} value={lang.code}>
-                  {flags[lang.code]} {lang.label}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="header__actions">
+          <LanguageSwitch />
+          {contactLink ? cloneElement(contactLink, {
+            className: 'header__cta',
+            'aria-current': customContact.props.className === 'active' ? 'location' : undefined,
+            onClick: (event) => { contactLink.props.onClick?.(event); closeMenus(); },
+          }) : showDefaultNav && (
+            <Link
+              className="header__cta"
+              to="/"
+              state={{ seccionDestino: 'expertos' }}
+              onClick={closeMenus}
+              aria-current={isHome && activeHomeSection === 'contactanos' ? 'location' : undefined}
+            >
+              {t.header.contactanos}
+            </Link>
+          )}
+          {showNavigation && (
+            <button
+              ref={toggleRef}
+              className="header__toggle"
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls={mobileMenuId}
+              aria-label={menuOpen ? t.header.cerrar_menu : t.header.abrir_menu}
+              onClick={toggleMobile}
+            >
+              <span aria-hidden="true" /><span aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
-      
-      {/* Overlay para cerrar menú en móvil */}
-      {menuAbierto && (
-        <div className="menu-overlay" onClick={toggleMenu}></div>
+
+      {showNavigation && (
+        <>
+          <div className="header__shade" aria-hidden="true" onClick={closeMobile} />
+          <nav
+            ref={panelRef}
+            id={mobileMenuId}
+            className="header__panel"
+            aria-label={t.header.navegacion_movil}
+            inert={!menuOpen}
+            onClick={(event) => { if (event.target.closest('a')) closeMobile(); }}
+          >
+            <div className="header__panel-navigation">
+              <p className="header__panel-label" aria-hidden="true">{t.header.titulo_menu}</p>
+              <ul className="nav-items">{navigationItems(true)}</ul>
+            </div>
+            <div className="header__panel-language">
+              <span aria-hidden="true">{t.header.idioma}</span>
+              <LanguageSwitch />
+            </div>
+          </nav>
+        </>
       )}
     </header>
   );
-};
-
-export default Header;
+}
